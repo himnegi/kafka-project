@@ -1,0 +1,170 @@
+# =============================================================================
+# KAFKA MASTERY - ORDER SERVICE CURL REQUESTS
+# Base URL: http://localhost:8000
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. CREATE ORDER
+# POST /api/orders
+# -----------------------------------------------------------------------------
+curl -X POST http://localhost:8000/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerId": "CUST-001",
+    "customerEmail": "customer@example.com",
+    "items": [
+      {
+        "productId": "PROD-001",
+        "productName": "Laptop",
+        "quantity": 1,
+        "unitPrice": 999.99,
+        "totalPrice": 999.99
+      }
+    ],
+    "shippingAddress": {
+      "street": "123 Main St",
+      "city": "Mumbai",
+      "state": "MH",
+      "country": "India",
+      "postalCode": "400001"
+    }
+  }'
+
+
+# -----------------------------------------------------------------------------
+# 2. CREATE ORDER - Multiple Items
+# POST /api/orders
+# -----------------------------------------------------------------------------
+curl -X POST http://localhost:8000/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerId": "CUST-002",
+    "customerEmail": "jane.doe@example.com",
+    "items": [
+      {
+        "productId": "PROD-010",
+        "productName": "Keyboard",
+        "quantity": 2,
+        "unitPrice": 49.99,
+        "totalPrice": 99.98
+      },
+      {
+        "productId": "PROD-011",
+        "productName": "Mouse",
+        "quantity": 1,
+        "unitPrice": 29.99,
+        "totalPrice": 29.99
+      }
+    ],
+    "shippingAddress": {
+      "street": "456 Park Ave",
+      "city": "Bangalore",
+      "state": "KA",
+      "country": "India",
+      "postalCode": "560001"
+    }
+  }'
+
+
+# -----------------------------------------------------------------------------
+# 3. CONFIRM ORDER (Transactional)
+# POST /api/orders/{orderId}/confirm
+# Publishes to: orders.updated + inventory.events + notifications.send
+# -----------------------------------------------------------------------------
+curl -X POST http://localhost:8000/api/orders/ORD-12345/confirm
+
+
+# -----------------------------------------------------------------------------
+# 4. FAIL ORDER (Transactional)
+# POST /api/orders/{orderId}/fail
+# Publishes to: orders.failed + notifications.send
+# -----------------------------------------------------------------------------
+curl -X POST "http://localhost:8000/api/orders/ORD-12345/fail"
+
+
+# -----------------------------------------------------------------------------
+# 5. FAIL ORDER - With Custom Reason
+# POST /api/orders/{orderId}/fail?reason=<reason>
+# -----------------------------------------------------------------------------
+curl -X POST "http://localhost:8000/api/orders/ORD-12345/fail?reason=Payment%20declined"
+
+
+# -----------------------------------------------------------------------------
+# 6. BATCH TEST - Default (10 orders)
+# POST /api/orders/test-batch
+# -----------------------------------------------------------------------------
+curl -X POST http://localhost:8000/api/orders/test-batch
+
+
+# -----------------------------------------------------------------------------
+# 7. BATCH TEST - Custom Count
+# POST /api/orders/test-batch?count=<n>
+# -----------------------------------------------------------------------------
+curl -X POST "http://localhost:8000/api/orders/test-batch?count=100"
+
+curl -X POST "http://localhost:8000/api/orders/test-batch?count=1000"
+
+
+# -----------------------------------------------------------------------------
+# ACTUATOR ENDPOINTS
+# -----------------------------------------------------------------------------
+
+# Health check
+curl http://localhost:8000/actuator/health
+
+# App info
+curl http://localhost:8000/actuator/info
+
+# Metrics list
+curl http://localhost:8000/actuator/metrics
+
+# Prometheus metrics
+curl http://localhost:8000/actuator/prometheus
+
+# Environment
+curl http://localhost:8000/actuator/env
+
+# Loggers
+curl http://localhost:8000/actuator/loggers
+
+
+# -----------------------------------------------------------------------------
+# SCHEMA REGISTRY (Confluent - port 8081)
+# -----------------------------------------------------------------------------
+
+# List all subjects
+curl http://localhost:8081/subjects
+
+# Get schema for orders.created topic (value)
+curl http://localhost:8081/subjects/orders.created-value/versions/latest
+
+# Get schema for orders.updated topic (value)
+curl http://localhost:8081/subjects/orders.updated-value/versions/latest
+
+# Get schema for orders.failed topic (value)
+curl http://localhost:8081/subjects/orders.failed-value/versions/latest
+
+# List all schema versions for a subject
+curl http://localhost:8081/subjects/orders.created-value/versions
+
+
+# -----------------------------------------------------------------------------
+# KAFKA REST PROXY (if running - default port 8082)
+# -----------------------------------------------------------------------------
+
+# List topics
+curl http://localhost:8082/topics
+
+# Get topic info
+curl http://localhost:8082/topics/orders.created
+
+curl http://localhost:8082/topics/orders.updated
+
+curl http://localhost:8082/topics/orders.failed
+
+curl http://localhost:8082/topics/orders.dlq
+
+curl http://localhost:8082/topics/inventory.events
+
+curl http://localhost:8082/topics/notifications.send

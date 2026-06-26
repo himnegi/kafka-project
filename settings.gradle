@@ -1,0 +1,11 @@
+// =============================================================================
+// SETTINGS.GRADLE
+// =============================================================================
+// The first file Gradle reads when starting a build.
+// Defines the ROOT project name and any sub-projects (modules).
+//
+// For a single-module project, only the rootProject.name matters.
+// For multi-module: include 'module-a', 'module-b' etc.
+// =============================================================================
+
+rootProject.name = 'kafka-mastery'

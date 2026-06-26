@@ -1,0 +1,149 @@
+// =============================================================================
+// BUILD.GRADLE — Gradle 4.10.2 + Java 8 compatible
+// =============================================================================
+
+buildscript {
+    ext {
+        springBootVersion = '2.7.18'
+        springBootGradlePluginVersion = '2.1.18.RELEASE'
+        dependencyManagementVersion = '1.0.15.RELEASE'
+    }
+
+    repositories {
+        mavenCentral()
+        maven {
+            name = 'GradlePluginPortal'
+            url = 'https://plugins.gradle.org/m2/'
+        }
+    }
+
+    dependencies {
+        classpath "org.springframework.boot:spring-boot-gradle-plugin:${springBootGradlePluginVersion}"
+        classpath "io.spring.gradle:dependency-management-plugin:${dependencyManagementVersion}"
+    }
+}
+
+apply plugin: 'java'
+apply plugin: 'idea'
+apply plugin: 'org.springframework.boot'
+apply plugin: 'io.spring.dependency-management'
+
+group = 'com.kafkamastery'
+version = '1.0.0'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+tasks.withType(JavaCompile) {
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Confluent'
+        url = 'https://packages.confluent.io/maven/'
+    }
+}
+
+ext {
+    confluentVersion = '7.5.0'
+    avroVersion = '1.11.3'
+}
+
+configurations {
+    avroTools
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    implementation "org.apache.avro:avro:${avroVersion}"
+    implementation "io.confluent:kafka-avro-serializer:${confluentVersion}"
+    implementation "io.confluent:kafka-schema-registry-client:${confluentVersion}"
+
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'org.springframework.retry:spring-retry'
+    implementation 'org.springframework:spring-aspects'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    avroTools "org.apache.avro:avro-tools:${avroVersion}"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.kafka:spring-kafka-test'
+    testImplementation 'org.awaitility:awaitility:4.2.0'
+
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir "${buildDir}/generated-main-avro-java"
+        }
+    }
+}
+
+task generateAvroJava(type: JavaExec) {
+    group = 'build'
+    description = 'Generates Java classes from Avro schemas in schemas/.'
+    classpath = configurations.avroTools
+    main = 'org.apache.avro.tool.Main'
+    args 'compile', 'schema', "${projectDir}/schemas", "${buildDir}/generated-main-avro-java"
+    inputs.dir "${projectDir}/schemas"
+    outputs.dir "${buildDir}/generated-main-avro-java"
+}
+
+compileJava.dependsOn generateAvroJava
+
+test {
+    useJUnitPlatform()
+
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version
+        )
+    }
+}
+
+bootJar {
+    mainClassName = 'com.kafkamastery.KafkaMasteryApplication'
+}
+
+bootRun {
+    main = 'com.kafkamastery.KafkaMasteryApplication'
+}
+
+idea {
+    project {
+        jdkName = '1.8'
+        languageLevel = '1.8'
+    }
+    module {
+        jdkName = '1.8'
+        downloadSources = true
+        downloadJavadoc = false
+    }
+}
